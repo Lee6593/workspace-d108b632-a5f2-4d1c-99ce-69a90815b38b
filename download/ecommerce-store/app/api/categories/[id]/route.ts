@@ -11,7 +11,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Invalid id" }, { status: 400 });
     }
 
-    await prisma.category.delete({ where: { id } });
+    await db.category.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("DELETE category error:", error);
