@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 
 export async function GET() {
   try {
-    const categories = await prisma.category.findMany({
+    const categories = await db.category.findMany({
       orderBy: { name: "asc" },
     });
     return NextResponse.json(categories);
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const category = await prisma.category.create({
+    const category = await db.category.create({
       data: {
         name: String(name).trim(),
         slug: String(slug).trim(),
