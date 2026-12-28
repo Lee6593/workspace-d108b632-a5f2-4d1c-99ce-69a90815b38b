@@ -13,6 +13,7 @@ export type AdminPageKey =
   | "dashboard"
   | "design" // theme + banners + grid columns
   | "products" // products, pictures, attributes
+  | "categories" // product categories
   | "inventory" // stock levels + thresholds
   | "restock" // low-stock alerts + restock records
   | "delivery" // orders + delivery status
@@ -35,6 +36,7 @@ export const ROLE_PAGES: Record<Role, AdminPageKey[]> = {
     "dashboard",
     "design",
     "products",
+    "categories",
     "inventory",
     "restock",
     "delivery",
@@ -43,7 +45,7 @@ export const ROLE_PAGES: Record<Role, AdminPageKey[]> = {
     "settings",
   ],
   DESIGN_ADMIN: ["dashboard", "design"],
-  PRODUCT_ADMIN: ["dashboard", "products"],
+  PRODUCT_ADMIN: ["dashboard", "products", "categories"],
   INVENTORY_ADMIN: ["dashboard", "inventory"],
   RESTOCK_ADMIN: ["dashboard", "restock"],
   DELIVERY_ADMIN: ["dashboard", "delivery", "customers"],
@@ -58,6 +60,7 @@ export const ADMIN_PAGES: { key: AdminPageKey; href: string; label: string; icon
   { key: "dashboard", href: "/admin", label: "Dashboard", icon: "▦" },
   { key: "design", href: "/admin/design", label: "Design & Banners", icon: "◑" },
   { key: "products", href: "/admin/products", label: "Products", icon: "▣" },
+  { key: "categories", href: "/admin/categories", label: "Categories", icon: "📂" },
   { key: "inventory", href: "/admin/inventory", label: "Inventory", icon: "≡" },
   { key: "restock", href: "/admin/restock", label: "Restock", icon: "↺" },
   { key: "delivery", href: "/admin/delivery", label: "Delivery", icon: "✈" },
