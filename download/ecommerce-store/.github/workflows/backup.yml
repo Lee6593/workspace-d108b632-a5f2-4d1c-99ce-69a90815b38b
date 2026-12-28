@@ -1,0 +1,34 @@
+# Weekly full database backup (SQL dump) uploaded as a GitHub artifact.
+# Protects against data loss if the database is ever damaged.
+#
+# ONE-TIME SETUP:
+#   In your GitHub repo: Settings -> Secrets and variables -> Actions
+#   -> New repository secret -> Name: DATABASE_URL, Value: your full
+#   Postgres connection string. That's it - the job runs every Sunday.
+
+name: Weekly database backup
+
+on:
+  schedule:
+    - cron: "0 4 * * 0" # Sundays 04:00 UTC
+  workflow_dispatch: {} # also runnable manually from the Actions tab
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          mkdir -p backups
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          pg_dump "$DATABASE_URL" --no-owner --no-privileges | gzip > "backups/monostore-$(date +%F).sql.gz"
+          ls -lh backups/
+
+      - name: Upload backup (kept 90 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: monostore-db-backup-${{ github.run_id }}
+          path: backups/*.sql.gz
+          retention-days: 90

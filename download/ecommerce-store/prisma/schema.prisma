@@ -1,0 +1,148 @@
+// =====================================================================
+// MONOSTORE DATABASE SCHEMA (Prisma + PostgreSQL)
+// ---------------------------------------------------------------------
+// The database code is split into clearly separated places:
+//   1. CUSTOMERS      -> Customer model   (login details + personal data)
+//   2. PRODUCTS       -> Product model    (catalog + flexible attributes)
+// plus supporting tables: AdminUser, Banner, SiteSetting, Order, RestockLog.
+//
+// Product attributes are stored as a flexible JSON array, so you can add
+// ANY attribute to ANY product without changing the database schema:
+//   [ { "name": "Grade", "type": "select", "options": ["PSA 9", "PSA 10"] },
+//     { "name": "Card No.", "type": "text", "value": "215/203" } ]
+// Attribute types: text | number | select | color
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------- STAFF ---------------------------------
+
+enum Role {
+  MASTER_ADMIN      // sees and controls everything, creates sub-admins
+  DESIGN_ADMIN      // theme (black/white), banners, product grid columns
+  INVENTORY_ADMIN   // stock levels and low-stock thresholds
+  PRODUCT_ADMIN     // create/edit products, pictures and attributes
+  DELIVERY_ADMIN    // orders, delivery status, customer addresses
+  RESTOCK_ADMIN     // low-stock alerts and restocking records
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String // bcrypt hash - the plain password is never stored
+  role         Role     @default(DESIGN_ADMIN)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// -------------------- PLACE 1: CUSTOMER DETAILS -----------------------
+// All customer details live here, separate from products.
+// phone + address are encrypted at rest with AES-256-GCM (see lib/crypto.ts).
+
+model Customer {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String // bcrypt hash
+  name         String
+  phone        String? // AES-256-GCM encrypted
+  address      String? // AES-256-GCM encrypted
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+}
+
+// -------------------- PLACE 2: PRODUCTS + ATTRIBUTES -------------------
+
+model Product {
+  id                Int          @id @default(autoincrement())
+  slug              String       @unique
+  name              String
+  description       String       @default("")
+  price             Float
+  images            Json         @default("[]") // string[] of URLs, first = main picture
+  attributes        Json         @default("[]") // flexible attribute list, see header
+  stock             Int          @default(0)
+  lowStockThreshold Int          @default(5)
+  active            Boolean      @default(true)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  restockLogs       RestockLog[]
+}
+
+// --------------------------- SITE DESIGN ------------------------------
+// The admin chooses which banners appear and where.
+
+model Banner {
+  id         Int      @id @default(autoincrement())
+  placement  String // HOME_TOP | HOME_MIDDLE | HOME_BOTTOM | CHECKOUT_TOP
+  enabled    Boolean  @default(true)
+  title      String
+  subtitle   String   @default("")
+  image      String   @default("") // optional picture URL, otherwise a gradient is used
+  link       String   @default("") // where the banner button goes
+  buttonText String   @default("")
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Single-row table with all global store settings the admin controls.
+
+model SiteSetting {
+  id                   Int      @id @default(1)
+  storeName            String   @default("My Store")
+  theme                String   @default("white") // "black" | "white"
+  productColumns       Int      @default(4) // 2 or 4 products per row
+  customerLoginEnabled Boolean  @default(true)
+  paymentProvider      String   @default("manual")
+  updatedAt            DateTime @updatedAt
+}
+
+// ----------------------------- ORDERS ---------------------------------
+// items is a snapshot: [{ productId, slug, name, image, price, qty, attrs }]
+// deliveryAddress is encrypted at rest (AES-256-GCM).
+
+model Order {
+  id             Int         @id @default(autoincrement())
+  customerId     Int
+  customer       Customer    @relation(fields: [customerId], references: [id])
+  items          Json
+  total          Float
+  status         OrderStatus @default(PENDING)
+  paymentMethod  String      @default("manual")
+  paymentStatus  String      @default("PENDING")
+  deliveryAddress String
+  note           String      @default("")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([customerId])
+}
+
+// ------------------------- RESTOCK HISTORY -----------------------------
+
+model RestockLog {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  type      String // RESTOCK | ADJUST
+  quantity  Int // positive = stock added, negative = stock removed
+  note      String   @default("")
+  createdAt DateTime @default(now())
+}
