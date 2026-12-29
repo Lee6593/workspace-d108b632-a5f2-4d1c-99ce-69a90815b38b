@@ -39,6 +39,7 @@ export default function AddToCart({
       price: product.price,
       qty,
       attrs: chosen,
+      stock: product.stock,
     };
   }
 
