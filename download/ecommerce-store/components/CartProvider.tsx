@@ -17,9 +17,12 @@ type CartContextType = {
   items: CartItem[];
   addItem: (item: CartItem) => void;
   updateQty: (index: number, qty: number) => void;
+  setQty: (index: number, qty: number) => void;
   removeItem: (index: number) => void;
+  remove: (index: number) => void;
   clear: () => void;
   total: number;
+  count: number;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -32,7 +35,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       try {
-        setItems(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setItems(parsed);
       } catch {
         // ignore
       }
@@ -92,9 +96,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }
 
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const count = items.reduce((sum, i) => sum + i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, addItem, updateQty, removeItem, clear, total }}>
+    <CartContext.Provider
+      value={{
+        items,
+        addItem,
+        updateQty,
+        setQty: updateQty,
+        removeItem,
+        remove: removeItem,
+        clear,
+        total,
+        count,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
