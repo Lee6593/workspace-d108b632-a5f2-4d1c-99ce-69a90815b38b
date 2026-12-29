@@ -17,7 +17,7 @@ type CartContextType = {
   items: CartItem[];
   addItem: (item: CartItem) => void;
   updateQty: (index: number, qty: number) => void;
-  setQty: (index: number, qty: number) => void;
+  setQty: (index: number, qtyOrAttrs: number | Record<string, string>, qty?: number) => void;
   removeItem: (index: number) => void;
   remove: (index: number) => void;
   clear: () => void;
@@ -87,6 +87,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }
 
+  // Supports both setQty(index, qty) and setQty(index, attrs, qty)
+  function setQty(index: number, qtyOrAttrs: number | Record<string, string>, qty?: number) {
+    if (typeof qtyOrAttrs === "number") {
+      updateQty(index, qtyOrAttrs);
+    } else if (typeof qty === "number") {
+      updateQty(index, qty);
+    }
+  }
+
   function removeItem(index: number) {
     setItems((prev) => prev.filter((_, i) => i !== index));
   }
@@ -104,7 +113,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         items,
         addItem,
         updateQty,
-        setQty: updateQty,
+        setQty,
         removeItem,
         remove: removeItem,
         clear,
