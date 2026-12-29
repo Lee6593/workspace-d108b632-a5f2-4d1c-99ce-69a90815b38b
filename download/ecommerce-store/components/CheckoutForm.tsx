@@ -10,7 +10,13 @@ import CartView from "./CartView";
 import { useCart } from "./CartProvider";
 import { formatPrice } from "@/lib/config";
 
-export default function CheckoutForm({ paymentLabel }: { paymentLabel: string }) {
+export default function CheckoutForm({
+  paymentLabel,
+  shippingFee = 0,
+}: {
+  paymentLabel: string;
+  shippingFee?: number;
+}) {
   const { items, total, clear } = useCart();
   const router = useRouter();
   const [address, setAddress] = useState("");
@@ -18,6 +24,8 @@ export default function CheckoutForm({ paymentLabel }: { paymentLabel: string })
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const grandTotal = total + shippingFee;
 
   async function placeOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -35,6 +43,8 @@ export default function CheckoutForm({ paymentLabel }: { paymentLabel: string })
           address: address.trim(),
           phone: phone.trim(),
           note: note.trim(),
+          total: grandTotal,
+          shippingFee,
         }),
       });
       const data = await res.json();
@@ -71,11 +81,22 @@ export default function CheckoutForm({ paymentLabel }: { paymentLabel: string })
         </div>
         <div className="field">
           <label htmlFor="phone">Phone (optional)</label>
-          <input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+65 9123 4567" />
+          <input
+            id="phone"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+65 9123 4567"
+          />
         </div>
         <div className="field">
           <label htmlFor="note">Order note (optional)</label>
-          <input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. deliver after 6pm" />
+          <input
+            id="note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="e.g. deliver after 6pm"
+          />
         </div>
 
         <div className="summary-line">
@@ -88,11 +109,11 @@ export default function CheckoutForm({ paymentLabel }: { paymentLabel: string })
         </div>
         <div className="summary-line">
           <span>Shipping</span>
-          <span className="muted">To be arranged</span>
+          <span>{shippingFee > 0 ? formatPrice(shippingFee) : "Free"}</span>
         </div>
         <div className="summary-line total">
           <span>Total</span>
-          <span>{formatPrice(total)}</span>
+          <span>{formatPrice(grandTotal)}</span>
         </div>
 
         {error && <p className="form-error">{error}</p>}
