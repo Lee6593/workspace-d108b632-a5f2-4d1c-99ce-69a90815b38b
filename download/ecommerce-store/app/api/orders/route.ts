@@ -11,6 +11,8 @@ export async function POST(req: NextRequest) {
     }
 
     const order = await db.$transaction(async (tx) => {
+      let subtotal = 0;
+
       for (const item of items) {
         const product = await tx.product.findUnique({ where: { id: item.productId } });
         if (!product) {
@@ -34,13 +36,20 @@ export async function POST(req: NextRequest) {
         if (res.count === 0) {
           throw new Error(`${product.name} just sold out.`);
         }
+
+        subtotal += product.price * item.qty;
       }
+
+      const settings = await tx.siteSetting.findUnique({ where: { id: 1 } });
+      const shippingFee = settings?.shippingFee ?? 0;
+      const grandTotal = subtotal + shippingFee;
 
       return tx.order.create({
         data: {
           customerId: body.customerId,
           items: body.items,
-          total: body.total,
+          total: grandTotal,
+          shippingFee,
           paymentMethod: body.paymentMethod ?? "manual",
           paymentStatus: body.paymentStatus ?? "PENDING",
           deliveryAddress: body.deliveryAddress,
