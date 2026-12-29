@@ -1,5 +1,5 @@
 // PUT    /api/admin/products/[id] - edit a product (name, price, pictures,
-//                                       attributes, stock, active...)
+//                                       attributes, stock, active, category...)
 // DELETE /api/admin/products/[id] - remove a product
 // Product Control + master admin.
 
@@ -45,6 +45,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     if (body.lowStockThreshold !== undefined)
       data.lowStockThreshold = Math.max(0, Math.floor(Number(body.lowStockThreshold)) || 0);
     if (body.active !== undefined) data.active = Boolean(body.active);
+    if (body.categoryId !== undefined) {
+      data.categoryId = body.categoryId ? Number(body.categoryId) : null;
+    }
 
     const product = await db.product.update({ where: { id }, data });
     return NextResponse.json({ ok: true, product });
@@ -60,8 +63,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   try {
     const id = Number(params.id);
-    // keep order history intact: archive the product instead of hard delete
-    // when it appears in old orders
     await db.product.delete({ where: { id } }).catch(async () => {
       await db.product.update({ where: { id }, data: { active: false } });
     });
