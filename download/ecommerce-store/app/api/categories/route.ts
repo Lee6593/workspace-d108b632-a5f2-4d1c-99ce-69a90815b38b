@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const categories = await db.category.findMany({
-      orderBy: { name: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
     return NextResponse.json(categories);
   } catch (error) {
@@ -16,7 +18,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { name, slug, description } = body;
+    const { name, slug, description, sortOrder } = body;
 
     if (!name || !slug) {
       return NextResponse.json(
@@ -30,6 +32,7 @@ export async function POST(req: Request) {
         name: String(name).trim(),
         slug: String(slug).trim(),
         description: description ? String(description).trim() : null,
+        sortOrder: sortOrder !== undefined ? Number(sortOrder) || 0 : 0,
       },
     });
 
