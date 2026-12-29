@@ -18,8 +18,8 @@ type CartContextType = {
   addItem: (item: CartItem) => void;
   updateQty: (index: number, qty: number) => void;
   setQty: (index: number, qtyOrAttrs: number | Record<string, string>, qty?: number) => void;
-  removeItem: (index: number) => void;
-  remove: (index: number) => void;
+  removeItem: (index: number, attrs?: Record<string, string>) => void;
+  remove: (index: number, attrs?: Record<string, string>) => void;
   clear: () => void;
   total: number;
   count: number;
@@ -96,7 +96,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  function removeItem(index: number) {
+  // Supports both removeItem(index) and removeItem(index, attrs)
+  function removeItem(index: number, _attrs?: Record<string, string>) {
     setItems((prev) => prev.filter((_, i) => i !== index));
   }
 
