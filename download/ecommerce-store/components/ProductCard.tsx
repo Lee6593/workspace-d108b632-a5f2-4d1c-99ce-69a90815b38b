@@ -1,10 +1,6 @@
 "use client";
 
-// Product card for the storefront grid. The Add-to-Cart button is right
-// on the card; if the product has selectable attributes (e.g. size or
-// grade), the button takes the customer to the product page to pick
-// them first - one click, no confusion.
-
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { formatPrice } from "@/lib/config";
@@ -23,9 +19,26 @@ export type CardProduct = {
 
 export default function ProductCard({ product }: { product: CardProduct }) {
   const { addItem } = useCart();
+  const [stock, setStock] = useState(product.stock);
   const image = product.images[0] || "/product/placeholder.svg";
   const needsChoice = product.attributes.some((a) => a.type === "select" && (a.options?.length ?? 0) > 1);
-  const out = product.stock <= 0;
+  const out = stock <= 0;
+
+  // Poll stock every 15 seconds so other customers see updates
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/products/${product.id}/stock`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          setStock(data.stock);
+        }
+      } catch {
+        // ignore transient errors
+      }
+    }, 15000);
+    return () => clearInterval(interval);
+  }, [product.id]);
 
   function addToCart() {
     const attrs: Record<string, string> = {};
@@ -41,6 +54,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
       price: product.price,
       qty: 1,
       attrs,
+      stock,
     });
   }
 
@@ -60,7 +74,7 @@ export default function ProductCard({ product }: { product: CardProduct }) {
           {product.name}
         </Link>
         <div className="flex">
-          <span className="badge low">{product.stock > 0 ? `${product.stock} in stock` : ""}</span>
+          <span className="badge low">{stock > 0 ? `${stock} in stock` : ""}</span>
           {out && <span className="badge out">Sold out</span>}
         </div>
         <div className="card-foot">
