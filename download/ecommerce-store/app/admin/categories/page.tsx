@@ -7,6 +7,7 @@ type Category = {
   name: string;
   slug: string;
   description?: string | null;
+  sortOrder: number;
 };
 
 export default function CategoriesPage() {
@@ -18,7 +19,7 @@ export default function CategoriesPage() {
   const [loading, setLoading] = useState(false);
 
   async function loadCategories() {
-    const res = await fetch("/api/categories");
+    const res = await fetch("/api/categories", { cache: "no-store" });
     const data = await res.json();
     if (Array.isArray(data)) setCategories(data);
   }
@@ -65,6 +66,42 @@ export default function CategoriesPage() {
     }
   }
 
+  async function move(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= categories.length) return;
+
+    const reordered = [...categories];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(target, 0, moved);
+
+    // Assign new sortOrder based on position
+    const updated = reordered.map((c, i) => ({ ...c, sortOrder: i }));
+
+    setCategories(updated);
+
+    // Persist all changed sortOrders
+    await Promise.all(
+      updated.map((c) =>
+        fetch(`/api/categories/${c.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sortOrder: c.sortOrder }),
+        })
+      )
+    );
+
+    await loadCategories();
+  }
+
+  async function saveSortOrder(id: number, value: number) {
+    await fetch(`/api/categories/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sortOrder: value }),
+    });
+    await loadCategories();
+  }
+
   return (
     <div className="p-6 space-y-6">
       <h1 className="text-2xl font-bold">Categories</h1>
@@ -81,14 +118,14 @@ export default function CategoriesPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <input
             className="rounded border px-3 py-2"
-            placeholder="Name (e.g. Pokemon)"
+            placeholder="Name (e.g. Pokemon Singles)"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
           <input
             className="rounded border px-3 py-2"
-            placeholder="Slug (e.g. pokemon)"
+            placeholder="Slug (e.g. pokemon-singles)"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             required
@@ -114,6 +151,7 @@ export default function CategoriesPage() {
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-gray-50">
             <tr>
+              <th className="p-3">Order</th>
               <th className="p-3">Name</th>
               <th className="p-3">Slug</th>
               <th className="p-3">Description</th>
@@ -123,13 +161,42 @@ export default function CategoriesPage() {
           <tbody>
             {categories.length === 0 ? (
               <tr>
-                <td className="p-3 text-gray-500" colSpan={4}>
+                <td className="p-3 text-gray-500" colSpan={5}>
                   No categories yet.
                 </td>
               </tr>
             ) : (
-              categories.map((cat) => (
+              categories.map((cat, index) => (
                 <tr key={cat.id} className="border-b">
+                  <td className="p-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => move(index, -1)}
+                        disabled={index === 0}
+                        className="rounded border px-2 py-1 disabled:opacity-30"
+                        title="Move up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(index, 1)}
+                        disabled={index === categories.length - 1}
+                        className="rounded border px-2 py-1 disabled:opacity-30"
+                        title="Move down"
+                      >
+                        ↓
+                      </button>
+                      <input
+                        type="number"
+                        value={cat.sortOrder}
+                        onChange={(e) => saveSortOrder(cat.id, Number(e.target.value))}
+                        className="w-16 rounded border px-2 py-1"
+                        title="Sort order (lower = earlier)"
+                      />
+                    </div>
+                  </td>
                   <td className="p-3">{cat.name}</td>
                   <td className="p-3">{cat.slug}</td>
                   <td className="p-3">{cat.description || "-"}</td>
