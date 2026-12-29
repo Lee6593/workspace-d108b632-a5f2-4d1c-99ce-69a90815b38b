@@ -2,7 +2,7 @@
 // STOREFRONT HOME PAGE
 // Banners chosen in the admin panel are rendered at three placements:
 //   HOME_TOP (hero)  ->  product grid  ->  HOME_MIDDLE  ->  HOME_BOTTOM
-// Category filters are shown above the product grid.
+// Category filters are shown above the product grid in admin order.
 // =====================================================================
 
 import Link from "next/link";
@@ -22,7 +22,7 @@ export default async function HomePage({
   const [settings, banners, categories, products] = await Promise.all([
     getSettings(),
     db.banner.findMany({ where: { enabled: true }, orderBy: { sortOrder: "asc" } }),
-    db.category.findMany({ orderBy: { name: "asc" } }),
+    db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.product.findMany({
       where: {
         active: true,
