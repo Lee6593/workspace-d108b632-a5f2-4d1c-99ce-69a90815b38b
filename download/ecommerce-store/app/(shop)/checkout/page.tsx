@@ -50,7 +50,10 @@ export default async function CheckoutPage() {
           Signed in as <b>{user.name}</b> · <Link href="/account">my orders</Link>
         </span>
       </div>
-      <CheckoutForm paymentLabel={provider ? provider.label : "Manual"} />
+      <CheckoutForm
+        paymentLabel={provider ? provider.label : "Manual"}
+        shippingFee={settings.shippingFee ?? 0}
+      />
     </div>
   );
 }
