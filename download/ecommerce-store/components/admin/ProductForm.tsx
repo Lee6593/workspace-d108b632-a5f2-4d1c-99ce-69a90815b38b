@@ -3,13 +3,9 @@
 // =====================================================================
 // PRODUCT FORM - create or edit a product.
 //  - Pictures: one image URL per line (first = main picture).
-//    Upload images to the public/product/ folder in your GitHub repo,
-//    then use /product/filename.jpg here.
 //  - Attributes: add ANY attributes you like. Types:
-//      text   -> shown as a chip on the product page
-//      number -> shown as a chip
-//      color  -> shown as a colour chip
-//      select -> customer picks an option (e.g. size, grade)
+//      text | number | select | color
+//  - Category: choose which category this product belongs to.
 // =====================================================================
 
 import { useState } from "react";
@@ -27,14 +23,19 @@ export type ProductFormInitial = {
   stock: number;
   lowStockThreshold: number;
   active: boolean;
+  categoryId: number | null;
 };
+
+type CategoryOption = { id: number; name: string };
 
 export default function ProductForm({
   productId,
   initial,
+  categories = [],
 }: {
   productId?: number;
   initial?: ProductFormInitial;
+  categories?: CategoryOption[];
 }) {
   const router = useRouter();
   const isNew = !productId;
@@ -49,6 +50,7 @@ export default function ProductForm({
       stock: 0,
       lowStockThreshold: 5,
       active: true,
+      categoryId: null,
     }
   );
   const [busy, setBusy] = useState(false);
@@ -100,7 +102,7 @@ export default function ProductForm({
     <form onSubmit={save}>
       <div className="panel">
         <h2>Basics</h2>
-        <p className="panel-sub">Name, price and description.</p>
+        <p className="panel-sub">Name, category, price and description.</p>
         <div className="form-grid">
           <div className="field">
             <label>Product name *</label>
@@ -109,6 +111,20 @@ export default function ProductForm({
           <div className="field">
             <label>URL slug (optional)</label>
             <input value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="auto-generated from the name" />
+          </div>
+          <div className="field">
+            <label>Category</label>
+            <select
+              value={form.categoryId ?? ""}
+              onChange={(e) => set("categoryId", e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">No category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="field">
             <label>Price *</label>
