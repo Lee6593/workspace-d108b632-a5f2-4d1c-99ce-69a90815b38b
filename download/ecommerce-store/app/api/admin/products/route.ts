@@ -1,6 +1,5 @@
-// POST /api/admin/products - add a new product (with pictures and
-// attributes). Product Control + master admin.
-// The product appears on the storefront after the next reload.
+// POST /api/admin/products - add a new product (with pictures, attributes
+// and category). Product Control + master admin.
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -19,7 +18,6 @@ export async function POST(req: NextRequest) {
     if (name.length < 2) return NextResponse.json({ error: "Product name is too short." }, { status: 400 });
     if (!Number.isFinite(price) || price < 0) return NextResponse.json({ error: "Enter a valid price." }, { status: 400 });
 
-    // unique slug
     let slug = String(body.slug ?? "").trim() || slugify(name);
     if (!slug) slug = `product-${Date.now()}`;
     if (await db.product.findUnique({ where: { slug } })) {
@@ -37,6 +35,7 @@ export async function POST(req: NextRequest) {
         stock: Math.max(0, Math.floor(Number(body.stock ?? 0)) || 0),
         lowStockThreshold: Math.max(0, Math.floor(Number(body.lowStockThreshold ?? 5)) || 0),
         active: body.active !== false,
+        categoryId: body.categoryId ? Number(body.categoryId) : null,
       },
     });
     return NextResponse.json({ ok: true, product });
