@@ -18,6 +18,7 @@ export type CardProduct = {
   images: string[];
   attributes: ProductAttribute[];
   stock: number;
+  categoryName?: string | null;
 };
 
 export default function ProductCard({ product }: { product: CardProduct }) {
@@ -27,7 +28,6 @@ export default function ProductCard({ product }: { product: CardProduct }) {
   const out = product.stock <= 0;
 
   function addToCart() {
-    // pick the first option of each select attribute automatically
     const attrs: Record<string, string> = {};
     for (const a of product.attributes) {
       if (a.type === "select") attrs[a.name] = a.options?.[0] ?? a.value ?? "";
@@ -51,6 +51,11 @@ export default function ProductCard({ product }: { product: CardProduct }) {
         <img className="thumb" src={image} alt={product.name} loading="lazy" />
       </Link>
       <div className="card-body">
+        {product.categoryName && (
+          <span className="muted" style={{ fontSize: "0.78rem", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+            {product.categoryName}
+          </span>
+        )}
         <Link href={`/product/${product.slug}`} className="card-name">
           {product.name}
         </Link>
