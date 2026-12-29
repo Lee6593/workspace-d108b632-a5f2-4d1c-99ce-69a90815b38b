@@ -9,7 +9,12 @@ export default function SettingsForm({
   initial,
   providers,
 }: {
-  initial: { storeName: string; customerLoginEnabled: boolean; paymentProvider: string };
+  initial: {
+    storeName: string;
+    customerLoginEnabled: boolean;
+    paymentProvider: string;
+    shippingFee: number;
+  };
   providers: { key: string; label: string }[];
 }) {
   const router = useRouter();
@@ -43,12 +48,17 @@ export default function SettingsForm({
   return (
     <form className="panel" onSubmit={save}>
       <h2>General</h2>
-      <p className="panel-sub">Store identity, customer accounts and payment.</p>
+      <p className="panel-sub">Store identity, customer accounts, payment and shipping.</p>
 
       <div className="form-grid">
         <div className="field">
           <label>Store name</label>
-          <input value={form.storeName} onChange={(e) => setForm({ ...form, storeName: e.target.value })} required minLength={2} />
+          <input
+            value={form.storeName}
+            onChange={(e) => setForm({ ...form, storeName: e.target.value })}
+            required
+            minLength={2}
+          />
         </div>
         <div className="field">
           <label>Customer login (storefront accounts)</label>
@@ -60,9 +70,25 @@ export default function SettingsForm({
             <option value="off">Disabled - hide login &amp; registration</option>
           </select>
         </div>
-        <div className="field span-2">
+        <div className="field">
+          <label>Shipping fee ($)</label>
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={form.shippingFee}
+            onChange={(e) => setForm({ ...form, shippingFee: Number(e.target.value) })}
+          />
+          <p className="muted" style={{ fontSize: "0.82rem", marginTop: "4px" }}>
+            Flat shipping fee added to every order. Set 0 for free shipping.
+          </p>
+        </div>
+        <div className="field">
           <label>Payment provider</label>
-          <select value={form.paymentProvider} onChange={(e) => setForm({ ...form, paymentProvider: e.target.value })}>
+          <select
+            value={form.paymentProvider}
+            onChange={(e) => setForm({ ...form, paymentProvider: e.target.value })}
+          >
             {providers.map((p) => (
               <option key={p.key} value={p.key}>
                 {p.label}
