@@ -1,5 +1,5 @@
 // New / edit product page ("new" or a numeric id).
-// The form handles: pictures, price, description, stock, and a
+// The form handles: pictures, price, description, stock, category, and a
 // flexible attribute editor (text / number / select / color).
 
 import { notFound } from "next/navigation";
@@ -12,12 +12,17 @@ export const dynamic = "force-dynamic";
 export default async function AdminProductEditPage({ params }: { params: { id: string } }) {
   await requireAdminPage("products");
 
+  const categories = await db.category.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
+
   if (params.id === "new") {
     return (
       <div>
         <h1>New product</h1>
         <p className="page-sub">Fill in the details - it goes live on the storefront immediately.</p>
-        <ProductForm />
+        <ProductForm categories={categories} />
       </div>
     );
   }
@@ -33,6 +38,7 @@ export default async function AdminProductEditPage({ params }: { params: { id: s
       <p className="page-sub">Changes appear on the storefront after the next reload.</p>
       <ProductForm
         productId={product.id}
+        categories={categories}
         initial={{
           name: product.name,
           slug: product.slug,
@@ -43,6 +49,7 @@ export default async function AdminProductEditPage({ params }: { params: { id: s
           stock: product.stock,
           lowStockThreshold: product.lowStockThreshold,
           active: product.active,
+          categoryId: product.categoryId ?? null,
         }}
       />
     </div>
