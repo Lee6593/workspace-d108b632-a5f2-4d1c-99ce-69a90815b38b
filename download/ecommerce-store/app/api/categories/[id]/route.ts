@@ -1,50 +1,56 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
-
-export async function GET() {
+export async function PUT(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
   try {
-    const categories = await db.category.findMany({
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    });
-    return NextResponse.json(categories);
-  } catch (error) {
-    console.error("GET categories error:", error);
-    return NextResponse.json({ error: "Failed to load categories" }, { status: 500 });
-  }
-}
-
-export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const { name, slug, description, sortOrder } = body;
-
-    if (!name || !slug) {
-      return NextResponse.json(
-        { error: "Name and slug are required" },
-        { status: 400 }
-      );
+    const id = Number(params.id);
+    if (Number.isNaN(id)) {
+      return NextResponse.json({ error: "Invalid id" }, { status: 400 });
     }
 
-    const category = await db.category.create({
-      data: {
-        name: String(name).trim(),
-        slug: String(slug).trim(),
-        description: description ? String(description).trim() : null,
-        sortOrder: sortOrder !== undefined ? Number(sortOrder) || 0 : 0,
-      },
-    });
+    const body = await req.json();
+    const data: Record<string, unknown> = {};
 
-    return NextResponse.json(category, { status: 201 });
+    if (body.name !== undefined) data.name = String(body.name).trim();
+    if (body.slug !== undefined) data.slug = String(body.slug).trim();
+    if (body.description !== undefined) {
+      data.description = body.description ? String(body.description).trim() : null;
+    }
+    if (body.sortOrder !== undefined) {
+      data.sortOrder = Number(body.sortOrder) || 0;
+    }
+
+    const category = await db.category.update({ where: { id }, data });
+    return NextResponse.json(category);
   } catch (error: any) {
-    console.error("POST category error:", error);
+    console.error("PUT category error:", error);
     if (error?.code === "P2002") {
       return NextResponse.json(
         { error: "Category name or slug already exists" },
         { status: 409 }
       );
     }
-    return NextResponse.json({ error: "Failed to create category" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to update category" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: Request,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const id = Number(params.id);
+    if (Number.isNaN(id)) {
+      return NextResponse.json({ error: "Invalid id" }, { status: 400 });
+    }
+
+    await db.category.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("DELETE category error:", error);
+    return NextResponse.json({ error: "Failed to delete category" }, { status: 500 });
   }
 }
