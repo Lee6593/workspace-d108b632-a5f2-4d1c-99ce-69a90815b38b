@@ -1,5 +1,5 @@
 // STORE SETTINGS page (Master Admin only).
-// Store name, customer login on/off, payment provider (manual for now).
+// Store name, customer login on/off, payment provider, shipping fee.
 
 import { db } from "@/lib/db";
 import { requireAdminPage } from "@/lib/auth";
@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 export default async function AdminSettingsPage() {
   await requireAdminPage("settings");
 
-  const [settings, providers] = await Promise.all([db.siteSetting.findUnique({ where: { id: 1 } }), Promise.resolve(listProviders())]);
+  const [settings, providers] = await Promise.all([
+    db.siteSetting.findUnique({ where: { id: 1 } }),
+    Promise.resolve(listProviders()),
+  ]);
 
   return (
     <div>
@@ -23,6 +26,7 @@ export default async function AdminSettingsPage() {
           storeName: settings?.storeName ?? "My Store",
           customerLoginEnabled: settings?.customerLoginEnabled ?? true,
           paymentProvider: settings?.paymentProvider ?? "manual",
+          shippingFee: settings?.shippingFee ?? 0,
         }}
         providers={providers}
       />
