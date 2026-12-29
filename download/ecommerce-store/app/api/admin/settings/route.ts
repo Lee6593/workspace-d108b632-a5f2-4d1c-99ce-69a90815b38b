@@ -1,5 +1,5 @@
 // PUT /api/admin/settings - master-only store settings:
-// store name, customer login on/off, payment provider.
+// store name, customer login on/off, payment provider, shipping fee.
 
 import { NextRequest, NextResponse } from "next/server";
 import { db, getSettings } from "@/lib/db";
@@ -29,8 +29,17 @@ export async function PUT(req: NextRequest) {
       if (!getProvider(key)) return NextResponse.json({ error: "Unknown payment provider." }, { status: 400 });
       data.paymentProvider = key;
     }
+    if (body.shippingFee !== undefined) {
+      const fee = Number(body.shippingFee);
+      if (!Number.isFinite(fee) || fee < 0) {
+        return NextResponse.json({ error: "Shipping fee must be 0 or more." }, { status: 400 });
+      }
+      data.shippingFee = fee;
+    }
 
-    if (Object.keys(data).length === 0) return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
+    if (Object.keys(data).length === 0) {
+      return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
+    }
 
     await getSettings();
     const settings = await db.siteSetting.update({ where: { id: 1 }, data });
