@@ -45,7 +45,12 @@ export type OrderItemSnapshot = {
 export async function getSettings() {
   const existing = await db.siteSetting.findUnique({ where: { id: 1 } });
   if (existing) return existing;
-  return db.siteSetting.create({ data: { id: 1 } });
+  return db.siteSetting.create({
+    data: {
+      id: 1,
+      shippingFee: 0,
+    },
+  });
 }
 
 // Read a product's attributes JSON as a typed list.
