@@ -1,86 +1,100 @@
 "use client";
 
-// =====================================================================
-// CART PROVIDER - the customer's shopping cart.
-// Lives in the browser (localStorage) so it survives reloads, and is
-// shared with the header badge, product pages, cart and checkout.
-// =====================================================================
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import type { CartItem } from "@/lib/db";
+export type CartItem = {
+  productId: number;
+  slug: string;
+  name: string;
+  image: string;
+  price: number;
+  qty: number;
+  attrs: Record<string, string>;
+  stock: number;
+};
 
 type CartContextType = {
   items: CartItem[];
-  count: number;
-  total: number;
   addItem: (item: CartItem) => void;
-  setQty: (productId: number, attrs: Record<string, string>, qty: number) => void;
-  removeItem: (productId: number, attrs: Record<string, string>) => void;
+  updateQty: (index: number, qty: number) => void;
+  removeItem: (index: number) => void;
   clear: () => void;
+  total: number;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
-const STORAGE_KEY = "monostore_cart_v1";
+const STORAGE_KEY = "monostore-cart";
 
-function sameItem(a: CartItem, productId: number, attrs: Record<string, string>) {
-  return (
-    a.productId === productId &&
-    JSON.stringify(a.attrs ?? {}) === JSON.stringify(attrs ?? {})
-  );
-}
-
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
 
-  // load the saved cart after mount (avoids SSR/client mismatch)
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw));
-    } catch {
-      /* ignore corrupt cart data */
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        setItems(JSON.parse(raw));
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      /* storage full / private mode */
-    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
 
-  const addItem = (item: CartItem) => {
+  function addItem(newItem: CartItem) {
     setItems((prev) => {
-      const idx = prev.findIndex((p) => sameItem(p, item.productId, item.attrs));
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], qty: next[idx].qty + item.qty };
-        return next;
+      const existing = prev.find(
+        (i) =>
+          i.productId === newItem.productId &&
+          JSON.stringify(i.attrs) === JSON.stringify(newItem.attrs)
+      );
+
+      const currentQty = existing ? existing.qty : 0;
+      const nextQty = currentQty + newItem.qty;
+
+      if (newItem.stock <= 0) {
+        alert("Sold out.");
+        return prev;
       }
-      return [...prev, item];
+
+      if (nextQty > newItem.stock) {
+        alert(`Only ${newItem.stock} left in stock.`);
+        return prev;
+      }
+
+      if (existing) {
+        return prev.map((i) =>
+          i === existing ? { ...i, qty: nextQty, stock: newItem.stock } : i
+        );
+      }
+      return [...prev, { ...newItem }];
     });
-  };
+  }
 
-  const setQty = (productId: number, attrs: Record<string, string>, qty: number) => {
+  function updateQty(index: number, qty: number) {
     setItems((prev) =>
-      qty <= 0
-        ? prev.filter((p) => !sameItem(p, productId, attrs))
-        : prev.map((p) => (sameItem(p, productId, attrs) ? { ...p, qty } : p))
+      prev.map((item, i) =>
+        i === index
+          ? { ...item, qty: Math.min(Math.max(1, qty), item.stock) }
+          : item
+      )
     );
-  };
+  }
 
-  const removeItem = (productId: number, attrs: Record<string, string>) => {
-    setItems((prev) => prev.filter((p) => !sameItem(p, productId, attrs)));
-  };
+  function removeItem(index: number) {
+    setItems((prev) => prev.filter((_, i) => i !== index));
+  }
 
-  const clear = () => setItems([]);
+  function clear() {
+    setItems([]);
+  }
 
-  const count = items.reduce((sum, i) => sum + i.qty, 0);
-  const total = items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, count, total, addItem, setQty, removeItem, clear }}>
+    <CartContext.Provider value={{ items, addItem, updateQty, removeItem, clear, total }}>
       {children}
     </CartContext.Provider>
   );
@@ -88,6 +102,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart must be used inside <CartProvider>");
+  if (!ctx) throw new Error("useCart must be used inside CartProvider");
   return ctx;
 }
