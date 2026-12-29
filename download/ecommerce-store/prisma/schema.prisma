@@ -62,6 +62,7 @@ model Category {
   name        String    @unique
   slug        String    @unique
   description String?
+  sortOrder   Int       @default(0)
   products    Product[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
