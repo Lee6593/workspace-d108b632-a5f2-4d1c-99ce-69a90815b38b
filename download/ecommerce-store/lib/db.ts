@@ -1,9 +1,5 @@
 // Prisma client singleton - the open-source data layer that reads and
 // writes the database. Import `db` from anywhere on the server.
-//
-// Uses the POOLED connection string at runtime (DATABASE_URL_POOLED)
-// to avoid exhausting Prisma Postgres's small direct-connection limit.
-// Falls back to DATABASE_URL if no pooled URL is provided.
 
 import { PrismaClient } from "@prisma/client";
 
